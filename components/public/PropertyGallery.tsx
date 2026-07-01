@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, X, Expand } from "lucide-react";
 import { cn, getImageUrl } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import type { PropertyImage } from "@/types";
 
 interface Props {
@@ -35,31 +36,36 @@ export function PropertyGallery({ images, title }: Props) {
           onClick={() => setLightbox(true)}
         >
           <Image
+            key={images[active].id}
             src={getImageUrl(images[active].storage_path)}
             alt={`${title} — foto ${active + 1}`}
             fill
             sizes="(max-width: 1024px) 100vw, 66vw"
-            className="object-cover"
+            className="animate-gallery-fade object-cover"
             priority
           />
 
           {/* Navegação */}
           {images.length > 1 && (
             <>
-              <button
+              <Button
                 onClick={(e) => { e.stopPropagation(); prev(); }}
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow transition-all opacity-0 group-hover:opacity-100"
+                variant="secondary"
+                size="icon"
+                className="absolute left-3 top-1/2 h-9 w-9 -translate-y-1/2 rounded-full bg-white/90 opacity-0 shadow transition-all hover:bg-white group-hover:opacity-100"
                 aria-label="Anterior"
               >
                 <ChevronLeft size={18} />
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={(e) => { e.stopPropagation(); next(); }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow transition-all opacity-0 group-hover:opacity-100"
+                variant="secondary"
+                size="icon"
+                className="absolute right-3 top-1/2 h-9 w-9 -translate-y-1/2 rounded-full bg-white/90 opacity-0 shadow transition-all hover:bg-white group-hover:opacity-100"
                 aria-label="Próxima"
               >
                 <ChevronRight size={18} />
-              </button>
+              </Button>
             </>
           )}
 
@@ -68,9 +74,13 @@ export function PropertyGallery({ images, title }: Props) {
             <span className="bg-ink-900/70 text-white text-[11px] px-2 py-1 rounded backdrop-blur-sm">
               {active + 1} / {images.length}
             </span>
-            <button className="w-7 h-7 bg-ink-900/70 rounded flex items-center justify-center backdrop-blur-sm">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 rounded bg-ink-900/70 text-white backdrop-blur-sm hover:bg-ink-900/80"
+            >
               <Expand size={13} className="text-white" />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -78,11 +88,12 @@ export function PropertyGallery({ images, title }: Props) {
         {images.length > 1 && (
           <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
             {images.map((img, i) => (
-              <button
+              <Button
                 key={img.id}
                 onClick={() => setActive(i)}
+                variant="ghost"
                 className={cn(
-                  "relative w-16 h-16 rounded overflow-hidden shrink-0 ring-2 transition-all",
+                  "relative h-16 w-16 overflow-hidden rounded p-0 ring-2 transition-all",
                   i === active ? "ring-ink-800" : "ring-transparent opacity-60 hover:opacity-100"
                 )}
               >
@@ -93,7 +104,7 @@ export function PropertyGallery({ images, title }: Props) {
                   sizes="64px"
                   className="object-cover"
                 />
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -101,17 +112,19 @@ export function PropertyGallery({ images, title }: Props) {
 
       {/* Lightbox */}
       {lightbox && (
-        <div className="fixed inset-0 z-50 bg-ink-950/95 flex items-center justify-center" onClick={() => setLightbox(false)}>
-          <button
+        <div className="fixed inset-0 z-50 flex animate-overlay-in items-center justify-center bg-ink-950/95" onClick={() => setLightbox(false)}>
+          <Button
+            variant="ghost"
+            size="icon"
             className="absolute top-4 right-4 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center transition-colors"
             onClick={() => setLightbox(false)}
             aria-label="Fechar"
           >
             <X size={20} className="text-white" />
-          </button>
+          </Button>
 
           <div
-            className="relative w-full max-w-5xl max-h-[90vh] mx-4"
+            className="relative mx-4 max-h-[90vh] w-full max-w-5xl animate-lightbox-in"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative aspect-video">
@@ -126,18 +139,22 @@ export function PropertyGallery({ images, title }: Props) {
 
             {images.length > 1 && (
               <>
-                <button
+                <Button
                   onClick={prev}
-                  className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-12 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center transition-colors"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute left-0 top-1/2 h-10 w-10 -translate-x-12 -translate-y-1/2 rounded-full bg-white/10 hover:bg-white/20"
                 >
                   <ChevronLeft size={22} className="text-white" />
-                </button>
-                <button
+                </Button>
+                <Button
                   onClick={next}
-                  className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-12 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center transition-colors"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-0 top-1/2 h-10 w-10 -translate-y-1/2 translate-x-12 rounded-full bg-white/10 hover:bg-white/20"
                 >
                   <ChevronRight size={22} className="text-white" />
-                </button>
+                </Button>
               </>
             )}
 

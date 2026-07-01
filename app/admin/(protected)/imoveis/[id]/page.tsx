@@ -6,6 +6,7 @@ import { getPropertyById } from "@/lib/queries";
 import { PropertyForm } from "@/components/admin/PropertyForm";
 import { ImageManager } from "@/components/admin/ImageManager";
 import { DeletePropertyButton } from "@/components/admin/DeletePropertyButton";
+import { Button } from "@/components/ui/button";
 
 interface Params {
   id: string;
@@ -40,14 +41,12 @@ export default async function EditPropertyPage({ params }: { params: Params }) {
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <Link
-              href={`/imoveis/${property.slug}`}
-              target="_blank"
-              className="btn-outline btn-sm rounded"
-            >
-              <ExternalLink size={13} />
-              Ver no site
-            </Link>
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/imoveis/${property.slug}`} target="_blank">
+                <ExternalLink size={13} />
+                Ver no site
+              </Link>
+            </Button>
             <DeletePropertyButton id={property.id} />
           </div>
         </div>

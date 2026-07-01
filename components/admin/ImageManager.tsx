@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Upload, Loader2, Star, Trash2 } from "lucide-react";
 import { uploadImageAction, setCoverImageAction, deleteImageAction } from "@/actions/property.actions";
 import { getImageUrl } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import type { PropertyWithImages } from "@/types";
 
 export function ImageManager({ property }: { property: PropertyWithImages }) {
@@ -112,21 +113,25 @@ export function ImageManager({ property }: { property: PropertyWithImages }) {
               {/* Overlay de ações */}
               <div className="absolute inset-0 bg-ink-900/0 group-hover:bg-ink-900/50 transition-colors flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
                 {!img.is_cover && (
-                  <button
+                  <Button
                     onClick={() => handleSetCover(img.id)}
                     title="Definir como capa"
-                    className="w-8 h-8 bg-white/90 hover:bg-white rounded-full flex items-center justify-center transition-colors"
+                    variant="secondary"
+                    size="icon"
+                    className="h-8 w-8 rounded-full bg-white/90 hover:bg-white"
                   >
                     <Star size={14} className="text-brass-500" />
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   onClick={() => handleDelete(img.id, img.storage_path)}
                   title="Excluir imagem"
-                  className="w-8 h-8 bg-white/90 hover:bg-red-50 rounded-full flex items-center justify-center transition-colors"
+                  variant="secondary"
+                  size="icon"
+                  className="h-8 w-8 rounded-full bg-white/90 hover:bg-red-50"
                 >
                   <Trash2 size={14} className="text-red-500" />
-                </button>
+                </Button>
               </div>
 
               {/* Badge de capa */}

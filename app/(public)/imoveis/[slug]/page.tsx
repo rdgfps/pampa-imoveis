@@ -1,20 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import {
-  getPropertyBySlug,
-  getRelatedProperties,
-  getSiteSettings,
-} from "@/lib/queries";
+import { getPropertyBySlug, getRelatedProperties, getSiteSettings } from "@/lib/queries";
+import { formatCurrency, getImageUrl, whatsappLink } from "@/lib/utils";
+import { PropertyBreadcrumb } from "@/components/public/PropertyBreadcrumb";
+import { PropertyContact } from "@/components/public/PropertyContact";
 import { PropertyGallery } from "@/components/public/PropertyGallery";
 import { PropertySpecs } from "@/components/public/PropertySpecs";
-import { PropertyContact } from "@/components/public/PropertyContact";
 import { RelatedProperties } from "@/components/public/RelatedProperties";
-import { PropertyBreadcrumb } from "@/components/public/PropertyBreadcrumb";
-import { formatCurrency, getImageUrl } from "@/lib/utils";
+import { SharePropertyButton } from "@/components/public/SharePropertyButton";
 import {
-  PROPERTY_TYPE_LABELS,
   PROPERTY_PURPOSE_LABELS,
   PROPERTY_STATUS_LABELS,
+  PROPERTY_TYPE_LABELS,
 } from "@/types";
 
 export const revalidate = 60;
@@ -32,13 +29,15 @@ export async function generateMetadata({
   if (!property) return { title: "Imóvel não encontrado" };
 
   const coverImage = property.property_images?.find((i) => i.is_cover);
+  const description = property.description.slice(0, 160);
 
   return {
     title: property.title,
-    description: property.description.slice(0, 160),
+    description,
     openGraph: {
       title: property.title,
-      description: property.description.slice(0, 160),
+      description,
+      type: "website",
       images: coverImage ? [getImageUrl(coverImage.storage_path)] : [],
     },
   };
@@ -64,25 +63,55 @@ export default async function PropertyPage({ params }: { params: Params }) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "";
   const propertyUrl = siteUrl ? `${siteUrl}/imoveis/${property.slug}` : `/imoveis/${property.slug}`;
   const whatsappMsg = `Olá! Tenho interesse no imóvel: *${property.title}* (${formatCurrency(property.price)}) — ${propertyUrl}`;
+  const mobileWhatsapp = whatsappLink(whatsapp, whatsappMsg);
+  const imageUrls = images.map((image) => getImageUrl(image.storage_path));
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: property.title,
+    description: property.description,
+    image: imageUrls,
+    url: propertyUrl,
+    category: PROPERTY_TYPE_LABELS[property.type],
+    brand: {
+      "@type": "RealEstateAgent",
+      name: settings?.agency_name ?? "Pampa Imóveis",
+      telephone: settings?.phone ?? settings?.whatsapp_number ?? undefined,
+      email: settings?.email ?? undefined,
+      address: settings?.address ?? undefined,
+    },
+    offers: {
+      "@type": "Offer",
+      price: property.price,
+      priceCurrency: "BRL",
+      availability:
+        property.status === "disponivel"
+          ? "https://schema.org/InStock"
+          : "https://schema.org/SoldOut",
+      url: propertyUrl,
+    },
+  };
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="container pt-6 pb-2">
+    <div className="min-h-screen bg-white pb-20 lg:pb-0">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
+      <div className="container pb-2 pt-6">
         <PropertyBreadcrumb property={property} />
       </div>
 
       <div className="container pb-16 lg:pb-24">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-14">
-          {/* Coluna principal */}
-          <div className="lg:col-span-2 space-y-8">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-3 lg:gap-14">
+          <div className="space-y-8 lg:col-span-2">
             <PropertyGallery images={images} title={property.title} />
 
-            {/* Cabeçalho do imóvel */}
-            <div className="space-y-3">
+            <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`badge-${property.status}`}
-                >
+                <span className={`badge-${property.status}`}>
                   {PROPERTY_STATUS_LABELS[property.status]}
                 </span>
                 <span className={`badge-${property.purpose}`}>
@@ -93,59 +122,62 @@ export default async function PropertyPage({ params }: { params: Params }) {
                 </span>
               </div>
 
-              <h1 className="display-md text-ink-900 text-balance">
-                {property.title}
-              </h1>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="space-y-3">
+                  <h1 className="display-md text-balance text-ink-900">{property.title}</h1>
 
-              <p className="text-ink-500 text-sm">
-                {property.neighborhood}, {property.city}
-                {property.address && ` — ${property.address}`}
-              </p>
-
-              <p className="font-display text-4xl font-medium text-brass-600">
-                {formatCurrency(property.price)}
-                {property.purpose === "aluguel" && (
-                  <span className="text-lg text-ink-400 font-sans font-normal ml-1">/mês</span>
-                )}
-              </p>
-
-              {(property.condo_fee || property.iptu) && (
-                <div className="flex flex-wrap gap-4 text-sm text-ink-500">
-                  {property.condo_fee && (
-                    <span>Condomínio: {formatCurrency(property.condo_fee)}/mês</span>
-                  )}
-                  {property.iptu && (
-                    <span>IPTU: {formatCurrency(property.iptu)}/ano</span>
-                  )}
+                  <p className="text-sm text-ink-600">
+                    {property.neighborhood}, {property.city}
+                    {property.address && ` — ${property.address}`}
+                  </p>
                 </div>
-              )}
+
+                <div className="shrink-0">
+                  <SharePropertyButton title={property.title} url={propertyUrl} />
+                </div>
+              </div>
+
+              <div>
+                <p className="font-display text-4xl font-bold text-brass-600">
+                  {formatCurrency(property.price)}
+                  {property.purpose === "aluguel" && (
+                    <span className="ml-1 font-sans text-lg font-normal text-ink-500">
+                      por mês
+                    </span>
+                  )}
+                </p>
+
+                {(property.condo_fee || property.iptu) && (
+                  <div className="mt-2 flex flex-wrap gap-4 text-sm text-ink-600">
+                    {property.condo_fee && (
+                      <span>Condomínio: {formatCurrency(property.condo_fee)}/mês</span>
+                    )}
+                    {property.iptu && <span>IPTU: {formatCurrency(property.iptu)}/ano</span>}
+                  </div>
+                )}
+              </div>
             </div>
 
             <PropertySpecs property={property} />
 
-            {/* Descrição */}
             <div className="space-y-3">
-              <h2 className="font-display text-2xl font-medium text-ink-800">
+              <h2 className="font-display text-2xl font-bold text-ink-800">
                 Sobre este imóvel
               </h2>
-              <p className="text-ink-600 leading-relaxed whitespace-pre-line">
+              <p className="whitespace-pre-line leading-relaxed text-ink-600">
                 {property.description}
               </p>
             </div>
 
-            {/* Características */}
             {property.features && property.features.length > 0 && (
               <div className="space-y-3">
-                <h2 className="font-display text-2xl font-medium text-ink-800">
+                <h2 className="font-display text-2xl font-bold text-ink-800">
                   Características
                 </h2>
-                <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {property.features.map((feat) => (
-                    <li
-                      key={feat}
-                      className="flex items-center gap-2 text-sm text-ink-600"
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-brass-400 shrink-0" />
+                    <li key={feat} className="flex items-center gap-2 text-sm text-ink-600">
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brass-400" />
                       {feat}
                     </li>
                   ))}
@@ -154,11 +186,9 @@ export default async function PropertyPage({ params }: { params: Params }) {
             )}
           </div>
 
-          {/* Sidebar de contato */}
           <div className="lg:col-span-1">
-            <div className="sticky top-6">
+            <div className="sticky top-24">
               <PropertyContact
-                property={property}
                 whatsappNumber={whatsapp}
                 whatsappMsg={whatsappMsg}
                 settings={settings}
@@ -167,12 +197,22 @@ export default async function PropertyPage({ params }: { params: Params }) {
           </div>
         </div>
 
-        {/* Imóveis relacionados */}
         {related.length > 0 && (
-          <div className="mt-16 pt-12 border-t border-ink-100">
+          <div className="mt-16 border-t border-ink-100 pt-12">
             <RelatedProperties properties={related} whatsapp={whatsapp} />
           </div>
         )}
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-100 bg-white/95 p-3 shadow-lifted backdrop-blur lg:hidden">
+        <a
+          href={mobileWhatsapp}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex h-12 items-center justify-center rounded bg-brass-500 px-4 text-sm font-bold text-white transition hover:bg-brass-600"
+        >
+          Tenho interesse pelo WhatsApp
+        </a>
       </div>
     </div>
   );

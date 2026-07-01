@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { getAllPropertiesAdmin } from "@/lib/queries";
 import { AdminPropertyRow } from "@/components/admin/AdminPropertyRow";
 import { AdminPropertySearch } from "@/components/admin/AdminPropertySearch";
+import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Imóveis — Admin" };
 
@@ -29,10 +30,12 @@ export default async function AdminImoveisPage({
             {properties.length !== 1 ? "s" : ""}
           </p>
         </div>
-        <Link href="/admin/imoveis/novo" className="btn-primary rounded">
-          <Plus size={15} />
-          Novo imóvel
-        </Link>
+        <Button asChild>
+          <Link href="/admin/imoveis/novo">
+            <Plus size={15} />
+            Novo imóvel
+          </Link>
+        </Button>
       </div>
 
       {/* Search */}
@@ -53,9 +56,11 @@ export default async function AdminImoveisPage({
           {properties.length === 0 ? (
             <div className="py-16 text-center">
               <p className="text-ink-400 text-sm mb-4">Nenhum imóvel encontrado.</p>
-              <Link href="/admin/imoveis/novo" className="btn-primary btn-sm">
-                <Plus size={13} /> Cadastrar primeiro imóvel
-              </Link>
+              <Button asChild size="sm">
+                <Link href="/admin/imoveis/novo">
+                  <Plus size={13} /> Cadastrar primeiro imóvel
+                </Link>
+              </Button>
             </div>
           ) : (
             properties.map((property) => (

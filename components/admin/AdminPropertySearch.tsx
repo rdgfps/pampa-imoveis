@@ -2,6 +2,8 @@
 
 import { useRouter, usePathname } from "next/navigation";
 import { Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export function AdminPropertySearch({ defaultValue }: { defaultValue?: string }) {
   const router = useRouter();
@@ -18,20 +20,22 @@ export function AdminPropertySearch({ defaultValue }: { defaultValue?: string })
     >
       <div className="flex items-center gap-2 flex-1 px-3.5">
         <Search size={14} className="text-ink-400 shrink-0" />
-        <input
+        <Input
           type="text"
           name="q"
           defaultValue={defaultValue ?? ""}
           placeholder="Buscar por título, cidade, bairro…"
-          className="w-full py-2.5 text-sm bg-transparent outline-none text-ink-800 placeholder:text-ink-300"
+          className="h-auto border-0 bg-transparent px-0 py-2.5 focus:ring-0"
         />
       </div>
-      <button
+      <Button
         type="submit"
-        className="px-3.5 py-2.5 text-xs text-ink-500 hover:text-ink-800 border-l border-ink-200 transition-colors rounded-r-lg"
+        variant="ghost"
+        size="sm"
+        className="h-full rounded-l-none border-l border-ink-200 text-ink-500 hover:text-ink-800"
       >
         Buscar
-      </button>
+      </Button>
     </form>
   );
 }

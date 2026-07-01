@@ -29,12 +29,6 @@ export function slugify(input: string): string {
     .replace(/^-|-$/g, "");
 }
 
-/**
- * Resolve a imagem de um imóvel a partir do valor salvo em
- * property_images.storage_path. Aceita tanto URLs externas completas
- * (usadas pelos dados de exemplo) quanto caminhos relativos do bucket
- * "property-images" do Supabase Storage.
- */
 export function getImageUrl(storagePath: string): string {
   if (storagePath.startsWith("http://") || storagePath.startsWith("https://")) {
     return storagePath;

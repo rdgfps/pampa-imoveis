@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { deletePropertyAction } from "@/actions/property.actions";
+import { Button } from "@/components/ui/button";
 
 export function DeletePropertyButton({ id }: { id: string }) {
   const [confirm, setConfirm] = useState(false);
@@ -22,33 +23,39 @@ export function DeletePropertyButton({ id }: { id: string }) {
 
   if (!confirm) {
     return (
-      <button
+      <Button
         onClick={() => setConfirm(true)}
-        className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-700 hover:bg-red-50 transition-colors px-2.5 py-1.5 rounded border border-red-200"
+        variant="outline"
+        size="sm"
+        className="border-red-200 text-red-500 hover:bg-red-50 hover:text-red-700"
       >
         <Trash2 size={13} />
         Excluir
-      </button>
+      </Button>
     );
   }
 
   return (
     <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded px-3 py-1.5">
       <p className="text-xs text-red-600">Confirmar exclusão?</p>
-      <button
+      <Button
         onClick={handleDelete}
         disabled={loading}
-        className="text-xs font-medium text-red-700 hover:text-red-900 flex items-center gap-1"
+        variant="ghost"
+        size="sm"
+        className="h-7 px-2 text-red-700 hover:bg-red-100 hover:text-red-900"
       >
         {loading && <Loader2 size={11} className="animate-spin" />}
         Sim, excluir
-      </button>
-      <button
+      </Button>
+      <Button
         onClick={() => setConfirm(false)}
-        className="text-xs text-ink-400 hover:text-ink-700"
+        variant="ghost"
+        size="sm"
+        className="h-7 px-2 text-ink-400 hover:text-ink-700"
       >
         Cancelar
-      </button>
+      </Button>
     </div>
   );
 }

@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { Pencil, Star } from "lucide-react";
 import { toggleFeaturedAction, toggleActiveAction } from "@/actions/property.actions";
 import { formatCurrency, getImageUrl } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { PROPERTY_STATUS_LABELS, type PropertyWithImages } from "@/types";
 
 export function AdminPropertyRow({ property }: { property: PropertyWithImages }) {
@@ -59,9 +61,11 @@ export function AdminPropertyRow({ property }: { property: PropertyWithImages })
 
       {/* Destaque toggle */}
       <div className="hidden sm:flex items-center">
-        <button
+        <Button
           onClick={onToggleFeatured}
           title={property.is_featured ? "Remover destaque" : "Marcar como destaque"}
+          variant="ghost"
+          size="icon"
           className={`w-7 h-7 rounded flex items-center justify-center transition-colors ${
             property.is_featured
               ? "bg-brass-100 text-brass-600 hover:bg-brass-200"
@@ -69,24 +73,12 @@ export function AdminPropertyRow({ property }: { property: PropertyWithImages })
           }`}
         >
           <Star size={14} fill={property.is_featured ? "currentColor" : "none"} />
-        </button>
+        </Button>
       </div>
 
       {/* Ativo toggle */}
       <div className="hidden sm:flex items-center">
-        <button
-          onClick={onToggleActive}
-          role="switch"
-          aria-checked={property.is_active}
-          className="relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-brass-500"
-          style={{ backgroundColor: property.is_active ? "#1c2b3a" : "#dfe4e8" }}
-        >
-          <span
-            className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
-              property.is_active ? "translate-x-4" : "translate-x-1"
-            }`}
-          />
-        </button>
+        <Switch checked={property.is_active} onCheckedChange={onToggleActive} />
       </div>
 
       {/* Edit link */}

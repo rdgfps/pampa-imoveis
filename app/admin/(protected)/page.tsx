@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { Building2, Star, EyeOff, TrendingUp, Plus, Settings } from "lucide-react";
 
 export const metadata: Metadata = { title: "Dashboard — Admin" };
@@ -101,10 +102,12 @@ export default async function AdminDashboardPage() {
           <h1 className="text-xl font-medium text-ink-900">Dashboard</h1>
           <p className="text-sm text-ink-400 mt-0.5">Visão geral da plataforma</p>
         </div>
-        <Link href="/admin/imoveis/novo" className="btn-primary rounded">
-          <Plus size={15} />
-          Novo imóvel
-        </Link>
+        <Button asChild>
+          <Link href="/admin/imoveis/novo">
+            <Plus size={15} />
+            Novo imóvel
+          </Link>
+        </Button>
       </div>
 
       {/* Stats */}
@@ -138,15 +141,21 @@ export default async function AdminDashboardPage() {
 
         <div className="bg-white rounded-xl border border-ink-100 p-5 flex flex-col gap-3">
           <p className="text-xs text-ink-400 uppercase tracking-widest">Ações rápidas</p>
-          <Link href="/admin/imoveis/novo" className="btn-outline btn-sm justify-start">
-            <Plus size={13} /> Cadastrar imóvel
-          </Link>
-          <Link href="/admin/imoveis" className="btn-outline btn-sm justify-start">
-            <Building2 size={13} /> Gerenciar imóveis
-          </Link>
-          <Link href="/admin/configuracoes" className="btn-outline btn-sm justify-start">
-            <Settings size={13} /> Configurações do site
-          </Link>
+          <Button asChild variant="outline" size="sm" className="justify-start">
+            <Link href="/admin/imoveis/novo">
+              <Plus size={13} /> Cadastrar imóvel
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm" className="justify-start">
+            <Link href="/admin/imoveis">
+              <Building2 size={13} /> Gerenciar imóveis
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm" className="justify-start">
+            <Link href="/admin/configuracoes">
+              <Settings size={13} /> Configurações do site
+            </Link>
+          </Button>
         </div>
       </div>
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
@@ -10,8 +11,12 @@ export default function NotFound() {
           O imóvel ou a página que você procura não existe ou foi removida.
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Link href="/" className="btn-primary">Voltar ao início</Link>
-          <Link href="/imoveis" className="btn-outline">Ver catálogo</Link>
+          <Button asChild>
+            <Link href="/">Voltar ao início</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/imoveis">Ver catálogo</Link>
+          </Button>
         </div>
       </div>
     </div>

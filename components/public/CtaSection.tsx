@@ -1,4 +1,5 @@
 import { whatsappLink } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import type { SiteSettings } from "@/types";
 
 export function CtaSection({ settings }: { settings: SiteSettings | null }) {
@@ -9,27 +10,29 @@ export function CtaSection({ settings }: { settings: SiteSettings | null }) {
 
   return (
     <section className="section-py bg-ink-900">
-      <div className="container text-center max-w-2xl mx-auto">
-        <p className="section-label text-brass-400 mb-4">Pronto para começar?</p>
-        <h2 className="display-md text-white mb-6">
-          Encontre seu imóvel ideal hoje mesmo.
+      <div className="container mx-auto max-w-2xl text-center">
+        <p className="section-label mb-4 text-brass-400">Pronto para começar?</p>
+        <h2 className="display-md mb-6 text-white">
+          Quer comprar, alugar ou vender com mais clareza?
         </h2>
-        <p className="text-ink-400 text-[15px] leading-relaxed mb-10">
-          Nossa equipe está disponível para te ajudar a encontrar o imóvel certo,
-          na cidade certa, pelo preço justo. Sem pressão, sem enrolação.
+        <p className="mb-10 text-[15px] leading-relaxed text-ink-300">
+          Veja o catálogo ou chame a equipe no WhatsApp para receber opções compatíveis
+          com cidade, bairro, orçamento e momento de compra.
         </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-          <a href="/imoveis" className="btn-outline bg-transparent border-ink-600 text-white hover:bg-white/10 hover:border-white btn-lg w-full sm:w-auto justify-center">
-            Ver catálogo
-          </a>
-          <a
-            href={wpp}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-brass btn-lg w-full sm:w-auto justify-center"
+        <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
+          <Button
+            asChild
+            variant="outline"
+            size="lg"
+            className="w-full border-ink-600 bg-transparent text-white hover:border-white hover:bg-white/10 sm:w-auto"
           >
-            Falar pelo WhatsApp
-          </a>
+            <a href="/imoveis">Ver catálogo</a>
+          </Button>
+          <Button asChild variant="brass" size="lg" className="w-full sm:w-auto">
+            <a href={wpp} target="_blank" rel="noopener noreferrer">
+              Falar pelo WhatsApp
+            </a>
+          </Button>
         </div>
       </div>
     </section>

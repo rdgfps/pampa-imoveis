@@ -6,6 +6,7 @@ import { LogOut, Menu, Building2, LayoutDashboard, Settings } from "lucide-react
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { logoutAction } from "@/actions/auth.actions";
+import { Button } from "@/components/ui/button";
 import type { User } from "@supabase/supabase-js";
 
 const navItems = [
@@ -23,13 +24,14 @@ export function AdminTopBar({ user }: { user: User }) {
       <header className="h-14 bg-white border-b border-ink-100 flex items-center justify-between px-5 shrink-0">
         {/* Mobile logo + menu */}
         <div className="flex items-center gap-3 lg:hidden">
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="btn-ghost p-1.5 rounded"
             aria-label="Menu"
           >
             <Menu size={18} />
-          </button>
+          </Button>
           <p className="font-display text-base font-medium text-ink-900">Pampa Admin</p>
         </div>
 
@@ -42,13 +44,15 @@ export function AdminTopBar({ user }: { user: User }) {
             {user.email}
           </p>
           <form action={logoutAction}>
-            <button
+            <Button
               type="submit"
-              className="flex items-center gap-1.5 text-xs text-ink-500 hover:text-red-600 transition-colors px-2.5 py-1.5 rounded hover:bg-red-50"
+              variant="ghost"
+              size="sm"
+              className="text-ink-500 hover:bg-red-50 hover:text-red-600"
             >
               <LogOut size={13} />
               Sair
-            </button>
+            </Button>
           </form>
         </div>
       </header>

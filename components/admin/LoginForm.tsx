@@ -54,14 +54,16 @@ export function LoginForm() {
             className="pr-10"
             placeholder="••••••••"
           />
-          <button
+          <Button
             type="button"
             onClick={() => setShowPwd(!showPwd)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-700"
+            variant="ghost"
+            size="icon"
+            className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-ink-400 hover:text-ink-700"
             tabIndex={-1}
           >
             {showPwd ? <EyeOff size={15} /> : <Eye size={15} />}
-          </button>
+          </Button>
         </div>
       </div>
 

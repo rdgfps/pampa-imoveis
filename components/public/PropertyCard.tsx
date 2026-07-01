@@ -1,11 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
-import { MapPin, Maximize2, Bed, Bath, Car } from "lucide-react";
+import type { CSSProperties } from "react";
+import { Bath, Bed, Car, MapPin, Maximize2 } from "lucide-react";
 import { cn, formatCurrency, getImageUrl } from "@/lib/utils";
 import {
-  PROPERTY_TYPE_LABELS,
   PROPERTY_PURPOSE_LABELS,
   PROPERTY_STATUS_LABELS,
+  PROPERTY_TYPE_LABELS,
   type PropertyWithImages,
 } from "@/types";
 
@@ -13,115 +14,126 @@ interface PropertyCardProps {
   property: PropertyWithImages;
   priority?: boolean;
   className?: string;
+  style?: CSSProperties;
 }
 
-export function PropertyCard({ property, priority, className }: PropertyCardProps) {
+export function PropertyCard({ property, priority, className, style }: PropertyCardProps) {
   const cover = property.property_images?.find((i) => i.is_cover);
-  const imageUrl = cover
-    ? getImageUrl(cover.storage_path)
-    : "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&q=80";
+  const imageUrl = cover ? getImageUrl(cover.storage_path) : null;
 
   const isSold = property.status === "vendido";
   const isRented = property.status === "alugado";
   const unavailable = isSold || isRented;
+  const monthlyCosts = [
+    property.condo_fee ? `Cond. ${formatCurrency(property.condo_fee)}` : null,
+    property.iptu ? `IPTU ${formatCurrency(property.iptu)}` : null,
+  ].filter(Boolean);
 
   return (
     <Link
       href={`/imoveis/${property.slug}`}
       className={cn(
-        "group card flex flex-col transition-all duration-200 hover:shadow-lifted",
+        "group card flex flex-col transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lifted",
         unavailable && "opacity-75",
         className
       )}
+      style={style}
     >
-      {/* Imagem */}
       <div className="relative aspect-[4/3] overflow-hidden bg-sand-100">
-        <Image
-          src={imageUrl}
-          alt={property.title}
-          fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
-          priority={priority}
-        />
+        {imageUrl ? (
+          <Image
+            src={imageUrl}
+            alt={property.title}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            priority={priority}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center bg-gradient-to-br from-sand-100 to-ink-100 px-6 text-center">
+            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-500">
+              Foto em atualização
+            </span>
+          </div>
+        )}
 
-        {/* Badges superiores */}
-        <div className="absolute top-3 left-3 flex flex-col gap-1.5">
-          <span className={`badge-${property.purpose}`}>
+        <div className="absolute left-3 top-3 flex flex-col gap-1.5">
+          <span className="badge animate-badge-in bg-white/95 text-ink-900 shadow-sm ring-1 ring-black/5 backdrop-blur-sm">
             {PROPERTY_PURPOSE_LABELS[property.purpose]}
           </span>
           {property.is_featured && (
-            <span className="badge bg-brass-500 text-white">Destaque</span>
+            <span className="badge animate-badge-in bg-brass-600 text-white shadow-sm ring-1 ring-black/5 [animation-delay:90ms]">
+              Selecionado
+            </span>
           )}
         </div>
 
-        {/* Status overlay */}
         {unavailable && (
-          <div className="absolute inset-0 bg-ink-900/40 flex items-center justify-center">
-            <span className="bg-white/90 text-ink-900 text-xs font-medium px-3 py-1 rounded">
+          <div className="absolute inset-0 flex items-center justify-center bg-ink-900/50">
+            <span className="rounded bg-white/95 px-3 py-1 text-xs font-semibold text-ink-900">
               {PROPERTY_STATUS_LABELS[property.status]}
             </span>
           </div>
         )}
 
-        {/* Tipo no canto inferior direito */}
-        <span className="absolute bottom-3 right-3 badge bg-ink-900/70 text-white backdrop-blur-sm">
+        <span className="badge absolute bottom-3 right-3 bg-ink-900/75 text-white backdrop-blur-sm">
           {PROPERTY_TYPE_LABELS[property.type]}
         </span>
       </div>
 
-      {/* Corpo do card */}
-      <div className="flex flex-col flex-1 p-4 gap-3">
-        {/* Localização */}
-        <div className="flex items-center gap-1.5 text-xs text-ink-400">
-          <MapPin size={12} className="shrink-0" />
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-ink-500">
+          <MapPin size={12} className="shrink-0" aria-hidden="true" />
           <span className="truncate">
             {property.neighborhood}, {property.city}
           </span>
         </div>
 
-        {/* Título */}
-        <h3 className="font-medium text-ink-800 leading-snug line-clamp-2 text-[15px]">
+        <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink-900">
           {property.title}
         </h3>
 
-        {/* Specs */}
-        <div className="flex items-center flex-wrap gap-3 text-xs text-ink-500 mt-auto pt-1">
-          <span className="flex items-center gap-1">
-            <Maximize2 size={12} />
+        <div className="mt-auto flex flex-wrap items-center gap-3 pt-1 text-xs text-ink-500">
+          <span className="flex items-center gap-1" title="Área">
+            <Maximize2 size={12} aria-hidden="true" />
             {property.area_m2} m²
           </span>
           {property.bedrooms > 0 && (
-            <span className="flex items-center gap-1">
-              <Bed size={12} />
-              {property.bedrooms}
+            <span className="flex items-center gap-1" title="Dormitórios">
+              <Bed size={12} aria-hidden="true" />
+              {property.bedrooms} dorm.
             </span>
           )}
           {property.bathrooms > 0 && (
-            <span className="flex items-center gap-1">
-              <Bath size={12} />
-              {property.bathrooms}
+            <span className="flex items-center gap-1" title="Banheiros">
+              <Bath size={12} aria-hidden="true" />
+              {property.bathrooms} ban.
             </span>
           )}
           {property.parking_spots > 0 && (
-            <span className="flex items-center gap-1">
-              <Car size={12} />
-              {property.parking_spots}
+            <span className="flex items-center gap-1" title="Vagas">
+              <Car size={12} aria-hidden="true" />
+              {property.parking_spots} vaga
             </span>
           )}
         </div>
 
-        {/* Divider + Preço */}
-        <div className="border-t border-ink-100 pt-3 flex items-end justify-between">
+        {monthlyCosts.length > 0 && (
+          <p className="line-clamp-1 text-[11px] font-medium text-ink-400">
+            {monthlyCosts.join(" · ")}
+          </p>
+        )}
+
+        <div className="flex items-end justify-between border-t border-ink-100 pt-3">
           <div>
-            <p className="font-display text-xl font-medium text-ink-900">
+            <p className="font-display text-xl font-bold text-ink-900">
               {formatCurrency(property.price)}
             </p>
             {property.purpose === "aluguel" && (
-              <p className="text-[11px] text-ink-400">/mês</p>
+              <p className="text-[11px] text-ink-500">por mês</p>
             )}
           </div>
-          <span className="text-xs text-ink-400 group-hover:text-brass-600 transition-colors font-medium">
+          <span className="text-xs font-semibold text-ink-500 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-brass-600">
             Ver detalhes →
           </span>
         </div>

@@ -1,35 +1,35 @@
-import { ShieldCheck, Map, Clock, Users, FileCheck, HeartHandshake } from "lucide-react";
+import { Clock, FileCheck, HeartHandshake, Map, ShieldCheck, Users } from "lucide-react";
 
 const items = [
   {
     icon: Map,
-    title: "Especialistas na região",
-    text: "Conhecemos cada rua, cada bairro, cada microclima de Pelotas, Canguçu e arredores.",
+    title: "Leitura local",
+    text: "Ajudamos a comparar bairros, deslocamento, perfil da rua e potencial de valorização antes da visita.",
   },
   {
     icon: ShieldCheck,
-    title: "Transações seguras",
-    text: "Toda a documentação verificada antes de qualquer negociação. Seu investimento protegido.",
+    title: "Documentação no radar",
+    text: "Orientamos a checagem de matrícula, contrato, financiamento e pendências antes de avançar na negociação.",
   },
   {
     icon: Clock,
-    title: "Atendimento ágil",
-    text: "Resposta garantida em até 24 horas. Visitas agendadas no horário que funcionar para você.",
+    title: "Atendimento direto",
+    text: "Você fala com a equipe pelo WhatsApp, recebe opções compatíveis e agenda visitas sem formulários longos.",
   },
   {
     icon: Users,
     title: "Equipe dedicada",
-    text: "Corretores com experiência e conhecimento local para orientar cada etapa da compra.",
+    text: "Corretores com experiência local para orientar compra, aluguel e venda sem empurrar imóvel fora do perfil.",
   },
   {
     icon: FileCheck,
     title: "Assessoria completa",
-    text: "Do primeiro contato à assinatura do contrato, cuidamos de cada detalhe burocrático.",
+    text: "Do primeiro contato à assinatura, a equipe acompanha proposta, documentos e próximos passos.",
   },
   {
     icon: HeartHandshake,
-    title: "Compromisso pós-venda",
-    text: "Não desaparecemos depois do negócio fechado. Você sempre terá nosso suporte.",
+    title: "Venda com contexto",
+    text: "Para proprietários, organizamos informações do imóvel para anunciar com clareza e atrair contatos melhores.",
   },
 ];
 
@@ -37,21 +37,21 @@ export function DifferentialsSection() {
   return (
     <section className="section-py bg-ink-950 text-white">
       <div className="container">
-        <div className="max-w-xl mb-12">
-          <p className="section-label text-brass-400 mb-3">Por que escolher a Pampa</p>
+        <div className="mb-12 max-w-xl">
+          <p className="section-label mb-3 text-brass-400">Por que escolher a Pampa</p>
           <h2 className="display-md">
-            Uma imobiliária que conhece o pampa como a palma da mão.
+            Menos vitrine genérica, mais orientação para decidir.
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {items.map(({ icon: Icon, title, text }) => (
             <div key={title} className="group">
-              <div className="w-10 h-10 rounded-lg bg-ink-800 flex items-center justify-center mb-4 group-hover:bg-brass-600/20 transition-colors">
+              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-ink-800 transition-colors group-hover:bg-brass-600/20">
                 <Icon size={18} className="text-brass-400" />
               </div>
-              <h3 className="font-medium text-white mb-2">{title}</h3>
-              <p className="text-sm text-ink-400 leading-relaxed">{text}</p>
+              <h3 className="mb-2 font-semibold text-white">{title}</h3>
+              <p className="text-sm leading-relaxed text-ink-300">{text}</p>
             </div>
           ))}
         </div>
