@@ -1,14 +1,11 @@
 -- ============================================================
--- PAMPA IMÓVEIS — Schema do banco de dados
--- Execute este arquivo no SQL Editor do Supabase (Project > SQL Editor)
+-- PAMPA IMÓVEIS - Schema do banco de dados
+-- Execute este arquivo no SQL Editor do Supabase em projetos novos.
+-- Para bancos já existentes, use primeiro a migration incremental.
 -- ============================================================
 
--- Extensão usada para gerar UUIDs
 create extension if not exists "pgcrypto";
 
--- ------------------------------------------------------------
--- ENUMS
--- ------------------------------------------------------------
 create type property_type as enum (
   'casa',
   'apartamento',
@@ -28,20 +25,13 @@ create type property_status as enum (
   'vendido'
 );
 
--- ------------------------------------------------------------
--- TABELA: admins
--- Lista de usuários (auth.users) autorizados a administrar o site.
--- Um usuário só é admin se existir uma linha aqui apontando para o seu id.
--- ------------------------------------------------------------
+create type property_publication_status as enum ('draft', 'published');
+
 create table if not exists public.admins (
   user_id uuid primary key references auth.users (id) on delete cascade,
   created_at timestamptz not null default now()
 );
 
--- ------------------------------------------------------------
--- TABELA: site_settings
--- Linha única com as informações institucionais editáveis pelo admin.
--- ------------------------------------------------------------
 create table if not exists public.site_settings (
   id smallint primary key default 1,
   agency_name text not null default 'Pampa Imóveis',
@@ -51,7 +41,7 @@ create table if not exists public.site_settings (
   whatsapp_number text not null default '555399999999',
   phone text default '(53) 3251-0000',
   email text default 'contato@pampaimoveis.com.br',
-  address text default 'Rua General Osório, 412 — Centro, Canguçu/RS',
+  address text default 'Rua General Osório, 412 - Centro, Canguçu/RS',
   instagram_url text default 'https://instagram.com/pampaimoveis',
   facebook_url text default 'https://facebook.com/pampaimoveis',
   about_text text default
@@ -61,22 +51,23 @@ create table if not exists public.site_settings (
   constraint single_row check (id = 1)
 );
 
-insert into public.site_settings (id) values (1)
-  on conflict (id) do nothing;
+insert into public.site_settings (id)
+values (1)
+on conflict (id) do nothing;
 
--- ------------------------------------------------------------
--- TABELA: properties (imóveis)
--- ------------------------------------------------------------
 create table if not exists public.properties (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique,
+  property_code text unique,
   title text not null,
   type property_type not null,
   purpose property_purpose not null,
   status property_status not null default 'disponivel',
+  publication_status property_publication_status not null default 'published',
   price numeric(12, 2) not null,
   condo_fee numeric(10, 2),
   iptu numeric(10, 2),
+  condominium_name text,
   city text not null,
   neighborhood text not null,
   address text,
@@ -89,7 +80,9 @@ create table if not exists public.properties (
   latitude numeric(10, 7),
   longitude numeric(10, 7),
   is_featured boolean not null default false,
+  is_promotion boolean not null default false,
   is_active boolean not null default true,
+  view_count integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -99,10 +92,10 @@ create index if not exists properties_featured_idx on public.properties (is_feat
 create index if not exists properties_city_idx on public.properties (city);
 create index if not exists properties_type_idx on public.properties (type);
 create index if not exists properties_purpose_idx on public.properties (purpose);
+create index if not exists properties_publication_status_idx on public.properties (publication_status);
+create index if not exists properties_condominium_name_idx on public.properties (condominium_name);
+create index if not exists properties_promotion_idx on public.properties (is_promotion);
 
--- ------------------------------------------------------------
--- TABELA: property_images
--- ------------------------------------------------------------
 create table if not exists public.property_images (
   id uuid primary key default gen_random_uuid(),
   property_id uuid not null references public.properties (id) on delete cascade,
@@ -114,9 +107,31 @@ create table if not exists public.property_images (
 
 create index if not exists property_images_property_idx on public.property_images (property_id);
 
--- ------------------------------------------------------------
--- TRIGGER: updated_at automático
--- ------------------------------------------------------------
+create table if not exists public.admin_action_logs (
+  id uuid primary key default gen_random_uuid(),
+  admin_user_id uuid references auth.users (id) on delete set null,
+  action text not null,
+  entity_type text not null,
+  entity_id uuid,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists admin_action_logs_admin_idx on public.admin_action_logs (admin_user_id);
+create index if not exists admin_action_logs_entity_idx on public.admin_action_logs (entity_type, entity_id);
+create index if not exists admin_action_logs_created_idx on public.admin_action_logs (created_at desc);
+
+create table if not exists public.property_views (
+  id uuid primary key default gen_random_uuid(),
+  property_id uuid not null references public.properties (id) on delete cascade,
+  viewed_at timestamptz not null default now(),
+  user_agent text,
+  referrer text
+);
+
+create index if not exists property_views_property_idx on public.property_views (property_id);
+create index if not exists property_views_viewed_at_idx on public.property_views (viewed_at desc);
+
 create or replace function public.set_updated_at()
 returns trigger as $$
 begin
@@ -135,9 +150,28 @@ create trigger settings_set_updated_at
   before update on public.site_settings
   for each row execute function public.set_updated_at();
 
--- ------------------------------------------------------------
--- STORAGE: bucket para imagens dos imóveis
--- ------------------------------------------------------------
+create or replace function public.increment_property_view(
+  target_property_id uuid,
+  viewer_user_agent text default null,
+  viewer_referrer text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.property_views (property_id, user_agent, referrer)
+  values (target_property_id, viewer_user_agent, viewer_referrer);
+
+  update public.properties
+  set view_count = view_count + 1
+  where id = target_property_id;
+end;
+$$;
+
+grant execute on function public.increment_property_view(uuid, text, text) to anon, authenticated;
+
 insert into storage.buckets (id, name, public)
-  values ('property-images', 'property-images', true)
-  on conflict (id) do nothing;
+values ('property-images', 'property-images', true)
+on conflict (id) do nothing;

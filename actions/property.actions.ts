@@ -7,10 +7,14 @@ import { propertySchema } from "@/schemas/property.schema";
 import { slugify } from "@/lib/utils";
 import type { ActionResult } from "./auth.actions";
 
-/** Garante que a request parte de um admin. Lança se não. */
+type SupabaseServerClient = ReturnType<typeof createClient>;
+
 async function requireAdmin() {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   if (!user) throw new Error("Não autenticado.");
 
   const { data: admin } = await supabase
@@ -20,15 +24,36 @@ async function requireAdmin() {
     .single();
 
   if (!admin) throw new Error("Acesso não autorizado.");
+
   return { supabase, user };
 }
 
-// ─── CRIAR IMÓVEL ────────────────────────────────────────────────────────────
+async function logAdminAction(
+  supabase: SupabaseServerClient,
+  adminUserId: string,
+  action: string,
+  entityType: string,
+  entityId?: string,
+  metadata: Record<string, unknown> = {}
+) {
+  const { error } = await supabase.from("admin_action_logs").insert({
+    admin_user_id: adminUserId,
+    action,
+    entity_type: entityType,
+    entity_id: entityId,
+    metadata,
+  });
+
+  if (error) {
+    console.error("Erro ao registrar log administrativo:", error.message);
+  }
+}
+
 export async function createPropertyAction(
   data: unknown
 ): Promise<ActionResult & { id?: string; slug?: string }> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase, user } = await requireAdmin();
 
     const parsed = propertySchema.safeParse(data);
     if (!parsed.success) {
@@ -40,16 +65,18 @@ export async function createPropertyAction(
       `${values.type} ${values.bedrooms > 0 ? values.bedrooms + "-dorm" : ""} ${values.neighborhood} ${values.city}`.trim()
     );
 
-    // Garante slug único
     let slug = baseSlug;
     let attempt = 0;
+
     while (true) {
       const { data: existing } = await supabase
         .from("properties")
         .select("id")
         .eq("slug", slug)
         .maybeSingle();
+
       if (!existing) break;
+
       attempt++;
       slug = `${baseSlug}-${attempt}`;
     }
@@ -64,8 +91,14 @@ export async function createPropertyAction(
       return { success: false, error: "Erro ao salvar o imóvel." };
     }
 
+    await logAdminAction(supabase, user.id, "create", "property", property.id, {
+      title: values.title,
+      slug: property.slug,
+    });
+
     revalidatePath("/imoveis");
     revalidatePath("/");
+
     return { success: true, id: property.id, slug: property.slug };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Erro inesperado.";
@@ -73,13 +106,12 @@ export async function createPropertyAction(
   }
 }
 
-// ─── ATUALIZAR IMÓVEL ────────────────────────────────────────────────────────
 export async function updatePropertyAction(
   id: string,
   data: unknown
 ): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase, user } = await requireAdmin();
 
     const parsed = propertySchema.safeParse(data);
     if (!parsed.success) {
@@ -93,9 +125,16 @@ export async function updatePropertyAction(
 
     if (error) return { success: false, error: "Erro ao atualizar o imóvel." };
 
+    await logAdminAction(supabase, user.id, "update", "property", id, {
+      title: parsed.data.title,
+      publication_status: parsed.data.publication_status,
+      is_active: parsed.data.is_active,
+    });
+
     revalidatePath("/imoveis");
     revalidatePath("/");
     revalidatePath("/admin/imoveis");
+
     return { success: true };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Erro inesperado.";
@@ -103,12 +142,10 @@ export async function updatePropertyAction(
   }
 }
 
-// ─── EXCLUIR IMÓVEL ──────────────────────────────────────────────────────────
 export async function deletePropertyAction(id: string): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase, user } = await requireAdmin();
 
-    // Remove imagens do Storage primeiro
     const { data: images } = await supabase
       .from("property_images")
       .select("storage_path")
@@ -116,8 +153,8 @@ export async function deletePropertyAction(id: string): Promise<ActionResult> {
 
     if (images && images.length > 0) {
       const paths = images
-        .map((i) => i.storage_path)
-        .filter((p) => !p.startsWith("http"));
+        .map((image) => image.storage_path)
+        .filter((path) => !path.startsWith("http"));
 
       if (paths.length > 0) {
         await supabase.storage.from("property-images").remove(paths);
@@ -128,32 +165,44 @@ export async function deletePropertyAction(id: string): Promise<ActionResult> {
 
     if (error) return { success: false, error: "Erro ao excluir o imóvel." };
 
+    await logAdminAction(supabase, user.id, "delete", "property", id, {
+      removed_images: images?.length ?? 0,
+    });
+
     revalidatePath("/imoveis");
     revalidatePath("/");
     revalidatePath("/admin/imoveis");
+
     redirect("/admin/imoveis");
   } catch (err: unknown) {
     if ((err as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw err;
+
     const message = err instanceof Error ? err.message : "Erro inesperado.";
     return { success: false, error: message };
   }
 }
 
-// ─── TOGGLE DESTAQUE ─────────────────────────────────────────────────────────
 export async function toggleFeaturedAction(
   id: string,
   featured: boolean
 ): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase, user } = await requireAdmin();
+
     const { error } = await supabase
       .from("properties")
       .update({ is_featured: featured })
       .eq("id", id);
 
     if (error) return { success: false, error: "Erro ao atualizar destaque." };
+
+    await logAdminAction(supabase, user.id, "toggle_featured", "property", id, {
+      is_featured: featured,
+    });
+
     revalidatePath("/admin/imoveis");
     revalidatePath("/");
+
     return { success: true };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Erro inesperado.";
@@ -161,21 +210,27 @@ export async function toggleFeaturedAction(
   }
 }
 
-// ─── TOGGLE ATIVO ────────────────────────────────────────────────────────────
 export async function toggleActiveAction(
   id: string,
   active: boolean
 ): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase, user } = await requireAdmin();
+
     const { error } = await supabase
       .from("properties")
       .update({ is_active: active })
       .eq("id", id);
 
     if (error) return { success: false, error: "Erro ao atualizar status." };
+
+    await logAdminAction(supabase, user.id, "toggle_active", "property", id, {
+      is_active: active,
+    });
+
     revalidatePath("/admin/imoveis");
     revalidatePath("/imoveis");
+
     return { success: true };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Erro inesperado.";
@@ -183,16 +238,15 @@ export async function toggleActiveAction(
   }
 }
 
-// ─── UPLOAD DE IMAGEM ────────────────────────────────────────────────────────
 const ALLOWED_MIME = ["image/jpeg", "image/png", "image/webp"];
-const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_SIZE_BYTES = 5 * 1024 * 1024;
 
 export async function uploadImageAction(
   propertyId: string,
   formData: FormData
 ): Promise<ActionResult & { imagePath?: string; imageId?: string }> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase, user } = await requireAdmin();
 
     const file = formData.get("file") as File | null;
     if (!file) return { success: false, error: "Nenhum arquivo enviado." };
@@ -205,7 +259,6 @@ export async function uploadImageAction(
       return { success: false, error: "Imagem muito grande. Máximo 5 MB." };
     }
 
-    // Nome seguro: sem espaços, sem caracteres especiais
     const ext = file.type.split("/")[1].replace("jpeg", "jpg");
     const safeName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
     const storagePath = `${propertyId}/${safeName}`;
@@ -218,7 +271,6 @@ export async function uploadImageAction(
       return { success: false, error: "Erro ao enviar a imagem." };
     }
 
-    // Verifica se já existe capa para decidir is_cover
     const { count } = await supabase
       .from("property_images")
       .select("*", { count: "exact", head: true })
@@ -242,7 +294,14 @@ export async function uploadImageAction(
       return { success: false, error: "Erro ao registrar a imagem." };
     }
 
+    await logAdminAction(supabase, user.id, "upload_image", "property", propertyId, {
+      image_id: imgRow.id,
+      storage_path: storagePath,
+      is_cover: isCover,
+    });
+
     revalidatePath(`/admin/imoveis/${propertyId}`);
+
     return { success: true, imagePath: storagePath, imageId: imgRow.id };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Erro inesperado.";
@@ -250,13 +309,12 @@ export async function uploadImageAction(
   }
 }
 
-// ─── DEFINIR CAPA ────────────────────────────────────────────────────────────
 export async function setCoverImageAction(
   imageId: string,
   propertyId: string
 ): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase, user } = await requireAdmin();
 
     await supabase
       .from("property_images")
@@ -270,8 +328,13 @@ export async function setCoverImageAction(
 
     if (error) return { success: false, error: "Erro ao definir capa." };
 
+    await logAdminAction(supabase, user.id, "set_cover_image", "property", propertyId, {
+      image_id: imageId,
+    });
+
     revalidatePath(`/admin/imoveis/${propertyId}`);
-    revalidatePath(`/imoveis`);
+    revalidatePath("/imoveis");
+
     return { success: true };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Erro inesperado.";
@@ -279,14 +342,13 @@ export async function setCoverImageAction(
   }
 }
 
-// ─── EXCLUIR IMAGEM ──────────────────────────────────────────────────────────
 export async function deleteImageAction(
   imageId: string,
   propertyId: string,
   storagePath: string
 ): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase, user } = await requireAdmin();
 
     if (!storagePath.startsWith("http")) {
       await supabase.storage.from("property-images").remove([storagePath]);
@@ -299,7 +361,13 @@ export async function deleteImageAction(
 
     if (error) return { success: false, error: "Erro ao excluir imagem." };
 
+    await logAdminAction(supabase, user.id, "delete_image", "property", propertyId, {
+      image_id: imageId,
+      storage_path: storagePath,
+    });
+
     revalidatePath(`/admin/imoveis/${propertyId}`);
+
     return { success: true };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Erro inesperado.";

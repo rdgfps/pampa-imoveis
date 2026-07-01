@@ -61,7 +61,7 @@ export function PropertyGrid({ properties, page, pageCount, filters }: Props) {
                 type="text"
                 name="q"
                 defaultValue={filters.q ?? ""}
-                placeholder="Bairro, cidade ou referência"
+                placeholder="Código, rua, bairro ou cidade"
                 className="h-auto border-0 bg-transparent px-0 py-2 focus:ring-0"
               />
             </div>

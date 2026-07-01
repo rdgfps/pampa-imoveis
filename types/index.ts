@@ -11,6 +11,8 @@ export type PropertyPurpose = "venda" | "aluguel";
 
 export type PropertyStatus = "disponivel" | "reservado" | "alugado" | "vendido";
 
+export type PropertyPublicationStatus = "draft" | "published";
+
 export interface PropertyImage {
   id: string;
   property_id: string;
@@ -23,13 +25,16 @@ export interface PropertyImage {
 export interface Property {
   id: string;
   slug: string;
+  property_code: string | null;
   title: string;
   type: PropertyType;
   purpose: PropertyPurpose;
   status: PropertyStatus;
+  publication_status: PropertyPublicationStatus;
   price: number;
   condo_fee: number | null;
   iptu: number | null;
+  condominium_name: string | null;
   city: string;
   neighborhood: string;
   address: string | null;
@@ -42,7 +47,9 @@ export interface Property {
   latitude: number | null;
   longitude: number | null;
   is_featured: boolean;
+  is_promotion: boolean;
   is_active: boolean;
+  view_count: number;
   created_at: string;
   updated_at: string;
 }
@@ -87,6 +94,11 @@ export const PROPERTY_STATUS_LABELS: Record<PropertyStatus, string> = {
   reservado: "Reservado",
   alugado: "Alugado",
   vendido: "Vendido",
+};
+
+export const PROPERTY_PUBLICATION_STATUS_LABELS: Record<PropertyPublicationStatus, string> = {
+  draft: "Rascunho",
+  published: "Publicado",
 };
 
 export interface PropertyFilters {

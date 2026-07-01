@@ -35,3 +35,4 @@ coverage/
 # codex/local workspace metadata
 .codex/
 .agents/
+.vercel

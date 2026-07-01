@@ -61,6 +61,11 @@ export function PropertyCard({ property, priority, className, style }: PropertyC
           <span className="badge animate-badge-in bg-white/95 text-ink-900 shadow-sm ring-1 ring-black/5 backdrop-blur-sm">
             {PROPERTY_PURPOSE_LABELS[property.purpose]}
           </span>
+          {property.is_promotion && (
+            <span className="badge animate-badge-in bg-red-600 text-white shadow-sm ring-1 ring-black/5 [animation-delay:70ms]">
+              Promoção
+            </span>
+          )}
           {property.is_featured && (
             <span className="badge animate-badge-in bg-brass-600 text-white shadow-sm ring-1 ring-black/5 [animation-delay:90ms]">
               Selecionado
@@ -88,6 +93,12 @@ export function PropertyCard({ property, priority, className, style }: PropertyC
             {property.neighborhood}, {property.city}
           </span>
         </div>
+
+        {(property.property_code || property.condominium_name) && (
+          <p className="line-clamp-1 text-[11px] font-semibold uppercase tracking-wide text-ink-400">
+            {[property.property_code, property.condominium_name].filter(Boolean).join(" · ")}
+          </p>
+        )}
 
         <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink-900">
           {property.title}

@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { getPropertyBySlug, getRelatedProperties, getSiteSettings } from "@/lib/queries";
+import {
+  getPropertyBySlug,
+  getRelatedProperties,
+  getSiteSettings,
+  incrementPropertyView,
+} from "@/lib/queries";
 import { formatCurrency, getImageUrl, whatsappLink } from "@/lib/utils";
 import { PropertyBreadcrumb } from "@/components/public/PropertyBreadcrumb";
 import { PropertyContact } from "@/components/public/PropertyContact";
@@ -51,6 +57,13 @@ export default async function PropertyPage({ params }: { params: Params }) {
 
   if (!property) notFound();
 
+  const requestHeaders = headers();
+  await incrementPropertyView(
+    property.id,
+    requestHeaders.get("user-agent"),
+    requestHeaders.get("referer")
+  );
+
   const related = await getRelatedProperties(property, 4);
   const whatsapp = settings?.whatsapp_number ?? "555399999999";
 
@@ -68,13 +81,27 @@ export default async function PropertyPage({ params }: { params: Params }) {
 
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Product",
+    "@type": "RealEstateListing",
     name: property.title,
     description: property.description,
     image: imageUrls,
     url: propertyUrl,
-    category: PROPERTY_TYPE_LABELS[property.type],
-    brand: {
+    datePosted: property.created_at,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: property.address ?? undefined,
+      addressLocality: property.city,
+      addressRegion: "RS",
+      addressCountry: "BR",
+    },
+    floorSize: {
+      "@type": "QuantitativeValue",
+      value: property.area_m2,
+      unitCode: "MTK",
+    },
+    numberOfBedrooms: property.bedrooms || undefined,
+    numberOfBathroomsTotal: property.bathrooms || undefined,
+    seller: {
       "@type": "RealEstateAgent",
       name: settings?.agency_name ?? "Pampa Imóveis",
       telephone: settings?.phone ?? settings?.whatsapp_number ?? undefined,
@@ -120,6 +147,9 @@ export default async function PropertyPage({ params }: { params: Params }) {
                 <span className="badge bg-sand-200 text-ink-600">
                   {PROPERTY_TYPE_LABELS[property.type]}
                 </span>
+                {property.is_promotion && (
+                  <span className="badge bg-red-50 text-red-700">Promoção</span>
+                )}
               </div>
 
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -130,6 +160,13 @@ export default async function PropertyPage({ params }: { params: Params }) {
                     {property.neighborhood}, {property.city}
                     {property.address && ` — ${property.address}`}
                   </p>
+                  {(property.property_code || property.condominium_name) && (
+                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">
+                      {[property.property_code, property.condominium_name]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  )}
                 </div>
 
                 <div className="shrink-0">
