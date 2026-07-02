@@ -15,13 +15,14 @@ export function LoginForm() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
+
     const formData = new FormData(e.currentTarget);
     const result = await loginAction(formData);
+
     if (!result?.success) {
       toast.error(result?.error ?? "Erro ao fazer login.");
       setLoading(false);
     }
-    // Se success, loginAction faz redirect — loading fica ativo durante a navegação
   }
 
   return (

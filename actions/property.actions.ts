@@ -1,13 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { propertySchema } from "@/schemas/property.schema";
 import { slugify } from "@/lib/utils";
 import type { ActionResult } from "./auth.actions";
 
 type SupabaseServerClient = ReturnType<typeof createClient>;
+
+const ADMIN_ACTION_LIMIT = {
+  limit: 120,
+  windowMs: 60 * 1000,
+};
 
 async function requireAdmin() {
   const supabase = createClient();
@@ -24,6 +31,14 @@ async function requireAdmin() {
     .single();
 
   if (!admin) throw new Error("Acesso não autorizado.");
+
+  const requestHeaders = headers();
+  const clientIp = getClientIp(requestHeaders);
+  const limit = checkRateLimit(`admin-action:${user.id}:${clientIp}`, ADMIN_ACTION_LIMIT);
+
+  if (!limit.allowed) {
+    throw new Error(`Muitas ações em pouco tempo. Tente novamente em ${limit.retryAfter} segundos.`);
+  }
 
   return { supabase, user };
 }
